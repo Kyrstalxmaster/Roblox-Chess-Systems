@@ -1,12 +1,31 @@
 
--- Roblox Chess Systems
--- File: src/MoveValidator.lua
-
 local MoveValidator = {}
 
 local function insideBoard(row, col)
     return row >= 1 and row <= 8
         and col >= 1 and col <= 8
+end
+
+local function pathClear(board, fromRow, fromCol, toRow, toCol)
+    local rowStep = (toRow > fromRow and 1)
+        or (toRow < fromRow and -1) or 0
+
+    local colStep = (toCol > fromCol and 1)
+        or (toCol < fromCol and -1) or 0
+
+    local row = fromRow + rowStep
+    local col = fromCol + colStep
+
+    while row ~= toRow or col ~= toCol do
+        if board[row][col] ~= nil then
+            return false
+        end
+
+        row += rowStep
+        col += colStep
+    end
+
+    return true
 end
 
 function MoveValidator.isValid(board, fromRow, fromCol, toRow, toCol)
@@ -17,11 +36,7 @@ function MoveValidator.isValid(board, fromRow, fromCol, toRow, toCol)
 
     local piece = board[fromRow][fromCol]
 
-    if not piece then
-        return false
-    end
-
-    if fromRow == toRow and fromCol == toCol then
+    if not piece or (fromRow == toRow and fromCol == toCol) then
         return false
     end
 
@@ -59,7 +74,7 @@ function MoveValidator.isValid(board, fromRow, fromCol, toRow, toCol)
 
             return fromRow == startRow
                 and rowDiff == direction * 2
-                and not board[fromRow + direction][fromCol]
+                and board[fromRow + direction][fromCol] == nil
         end
 
         return math.abs(colDiff) == 1
@@ -71,11 +86,17 @@ function MoveValidator.isValid(board, fromRow, fromCol, toRow, toCol)
     local straight = rowDiff == 0 or colDiff == 0
 
     if kind == "B" then
-        return diagonal
+        return diagonal and pathClear(
+            board, fromRow, fromCol, toRow, toCol
+        )
     elseif kind == "R" then
-        return straight
+        return straight and pathClear(
+            board, fromRow, fromCol, toRow, toCol
+        )
     elseif kind == "Q" then
-        return diagonal or straight
+        return (diagonal or straight) and pathClear(
+            board, fromRow, fromCol, toRow, toCol
+        )
     end
 
     return false
